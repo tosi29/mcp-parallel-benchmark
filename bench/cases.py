@@ -1,5 +1,6 @@
 """5つの測定ケース。ケースは1つずつ順番に実行し、ケースの中だけで同時に呼ぶ。"""
 
+import asyncio
 import itertools
 import time
 from collections.abc import Callable
@@ -16,6 +17,8 @@ LIMITS = (1, 3, 5, 10)
 PROBE_TARGETS = ("file", "startup_memory", "new_memory")
 # 温まったとみなすまでに流す回数の上限
 MAX_WARMUPS = 10
+# ケース3で、1組を送り始めてから次の組を送り始めるまでの最小の秒数
+MIN_INTERVAL = 1.0
 
 
 @dataclass
@@ -100,6 +103,7 @@ class Benchmark:
         self.recorder = recorder
         self.env: dict[str, Any] = {}
         self._terms = itertools.count(1)
+        self._next_batch_at = 0.0
 
     async def run(self, cases: list[int]) -> None:
         steps = {
@@ -152,7 +156,7 @@ class Benchmark:
                     # 時間帯の影響が1つの条件に偏らないよう、順番を毎回ずらす
                     shift = (repeat - 1) % len(LIMITS)
                     for limit in LIMITS[shift:] + LIMITS[:shift]:
-                        calls = await client.batch(self.searches(PARALLEL, rows, limit))
+                        calls = await self.paced_batch(client, self.searches(PARALLEL, rows, limit))
                         self.recorder.add(
                             calls,
                             case=3,
@@ -163,6 +167,15 @@ class Benchmark:
                             limit=limit,
                         )
 
+    async def paced_batch(self, client: Client, calls: list[tuple[str, dict[str, Any]]]) -> list[Call]:
+        """直前の組を送ってから MIN_INTERVAL 秒以上あけて、1組を同時に呼ぶ。
+
+        3万行は1組が0.3秒ほどで終わる。休まず流すと毎秒約30本になり、AgentCore が424を返した。
+        """
+        await asyncio.sleep(max(0.0, self._next_batch_at - time.monotonic()))
+        self._next_batch_at = time.monotonic() + MIN_INTERVAL
+        return await client.batch(calls)
+
     async def warm_up(self, client: Client, rows: int) -> bool:
         """同じ検索を、時間が安定する（直前との差が10%以内になる）まで流す。
 
@@ -170,7 +183,7 @@ class Benchmark:
         """
         previous = None
         for repeat in range(1, MAX_WARMUPS + 1):
-            calls = await client.batch(self.searches(PARALLEL, rows, PARALLEL))
+            calls = await self.paced_batch(client, self.searches(PARALLEL, rows, PARALLEL))
             seconds = self.recorder.add(
                 calls, case=3, variant="limit=10", phase="warmup", repeat=repeat, rows=rows, limit=PARALLEL
             )

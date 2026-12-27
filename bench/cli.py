@@ -16,7 +16,7 @@ from importlib.metadata import version
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from bench.cases import Benchmark, Plan, Recorder
+from bench.cases import ROWS, Benchmark, Plan, Recorder
 from bench.report import build_report
 from bench.targets import AgentCoreTarget, LocalTarget, SessionLimitError, Target
 
@@ -50,7 +50,10 @@ def run(args: argparse.Namespace) -> None:
     cases = sorted({int(c) for c in args.cases.split(",")})
     if not set(cases) <= {1, 2, 3, 4, 5}:
         raise SystemExit("--cases は 1〜5 をカンマ区切りで指定してください")
-    plan = Plan(repeats=2, cold_repeats=1, probe_repeats=1) if args.quick else Plan()
+    rows = tuple(sorted({int(r) for r in args.rows.split(",")})) if args.rows else ROWS
+    if not set(rows) <= set(ROWS):
+        raise SystemExit(f"--rows は {', '.join(map(str, ROWS))} から選んでください")
+    plan = Plan(repeats=2, cold_repeats=1, probe_repeats=1, rows=rows) if args.quick else Plan(rows=rows)
     needed = plan.new_sessions(cases)
     if needed > args.max_sessions:
         raise SystemExit(f"セッションが{needed}個必要ですが、上限は{args.max_sessions}個です")
@@ -111,6 +114,7 @@ def main() -> None:
     p = commands.add_parser("run", help="計測する")
     p.add_argument("target", choices=["local", "agentcore"])
     p.add_argument("--cases", default="1,2,3,4,5", help="測るケース（例: 1,2）")
+    p.add_argument("--rows", help="ケース3・4で測る行数（例: 30000）。省くと全部")
     p.add_argument("--quick", action="store_true", help="繰り返しを減らした動作確認。結果の判断には使わない")
     p.add_argument("--max-sessions", type=int, default=100, help="新しく作るセッションの上限")
     p.add_argument("--location", default="Mac", help="計測スクリプトを動かした場所（結果に残す）")
@@ -120,7 +124,12 @@ def main() -> None:
     p.set_defaults(func=run)
 
     p = commands.add_parser("report", help="結果をまとめる")
-    p.add_argument("results", type=Path, nargs="+", help="results の下のディレクトリ。複数なら横に並べる")
+    p.add_argument(
+        "results",
+        type=Path,
+        nargs="+",
+        help="results の下のディレクトリ。接続先が違えば横に並べ、同じなら後のもので差し替える",
+    )
     p.add_argument("--out", type=Path, default=RESULTS_DIR / "REPORT.md")
     p.set_defaults(func=report)
 
