@@ -23,6 +23,7 @@ AgentCore の同時リクエストと初回の遅さは、[前回の検証](http
 | 5 通し番号 | Strands と ADK から、検索10本同時を3往復呼ぶ。LLMは使わない | 1回ずつ |
 
 * データは乱数で作った架空のもので、3万・30万・300万行のParquet（約2・22・215MB）。検索は、自由記述の4列への部分一致。
+* ケース3は、1組（10本）を送ってから次の組まで1秒以上あける。休まず流すと毎秒約30本になり、AgentCore が424を返したため。
 * 通信はどちらもStreamable HTTP。
 * 新しいセッションは全部で46個。
 
@@ -84,6 +85,13 @@ aws ecr describe-repositories --region ap-northeast-1 --repository-names mcp-par
 
 ```bash
 uv run bench report results/<日時>-agentcore results/<日時>-local
+```
+
+一部だけ測り直すこともできる。同じ接続先の結果を続けて渡すと、後のものにある行数だけを差し替える。
+
+```bash
+uv run bench run agentcore --cases 3 --rows 30000
+uv run bench report results/<日時>-agentcore results/<測り直した日時>-agentcore results/<日時>-local
 ```
 
 `--quick` の結果は回数が少ないので、判断には使わない。

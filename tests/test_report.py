@@ -75,3 +75,17 @@ def test_report_compares_two_targets(tmp_path: Path) -> None:
     assert "ファイルを読む：遅さは AgentCore 側にある" in text
     assert "1回目が38.0秒遅い" in text
     assert "- 失敗1/1" in text, "失敗した組は時間の計算から除く"
+
+
+def test_report_replaces_only_the_remeasured_rows(tmp_path: Path) -> None:
+    first = write_result(tmp_path / "a", "agentcore", probe_speed=5.0, sync_seconds=0.5)
+    redo = write_result(tmp_path / "b", "agentcore", probe_speed=9.0, sync_seconds=9.0)
+    lines = (redo / "calls.csv").read_text().replace(",424,failed,", ",200,,").splitlines()
+    (redo / "calls.csv").write_text("\n".join(lines) + "\n")
+
+    text = build_report([first, redo])
+
+    assert "ケース4の300万行は、`b` で測り直した値を使う（元の計測では3本中1本が失敗）" in text
+    assert "失敗の内容" not in text
+    assert "| ファイルを読む | 5.0（5.0）" in text, "行数のない結果は元の計測のまま"
+    assert "`def` のツールは並列に動く" in text

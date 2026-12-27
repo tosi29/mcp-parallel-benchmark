@@ -49,11 +49,34 @@ class Result:
             self.rows = list(csv.DictReader(f))
         self.path = path
         self.name = NAMES[self.meta["target"]]
+        self.notes: list[str] = []
+        self.group()
+
+    def group(self) -> None:
         grouped: dict[str, list[Row]] = defaultdict(list)
         for row in self.rows:
             if row["batch"]:
                 grouped[row["batch"]].append(row)
         self.batches = [Batch(rows) for rows in grouped.values()]
+
+    def replace_with(self, redo: "Result") -> None:
+        """測り直した分（ケースと行数の組）だけを、redo のものに差し替える。"""
+
+        def key(row: Row) -> tuple[str, str]:
+            return row["case"], row["rows"]
+
+        # 行数のない行は起動の確認なので、測り直しの対象として数えない
+        redone = {key(r) for r in redo.rows if r["rows"]}
+        old = [r for r in self.rows if key(r) in redone]
+        failed = sum(bool(r["error"]) for r in old)
+        parts = "、".join(f"ケース{case}の{rows_label(int(rows))}" for case, rows in sorted(redone))
+        self.notes.append(
+            f"{self.name}の{parts}は、`{redo.path.name}` で測り直した値を使う（元の計測では{len(old)}本中{failed}本が失敗）。"
+        )
+        # 元の計測と組の番号が重ならないようにする
+        added = [r | {"batch": f"{redo.path.name}-{r['batch']}"} for r in redo.rows if key(r) in redone]
+        self.rows = [r for r in self.rows if key(r) not in redone] + added
+        self.group()
 
     def select(self, **conditions: Any) -> list[Batch]:
         return [
@@ -295,8 +318,18 @@ def error_section(results: list[Result]) -> list[str]:
 
 
 def build_report(paths: list[Path]) -> str:
-    results = [Result(p) for p in paths]
+    merged: dict[str, Result] = {}
+    for result in map(Result, paths):
+        target = result.meta["target"]
+        if target in merged:
+            merged[target].replace_with(result)
+        else:
+            merged[target] = result
+    results = list(merged.values())
     lines = ["# 測定結果", "", *(f"- {r.name}：`{r.path.name}`" for r in results), ""]
+    for r in results:
+        for note in r.notes:
+            lines += [f"> {note}", ""]
     for r in results:
         if r.meta["quick"]:
             lines += [
