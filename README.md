@@ -39,7 +39,7 @@ uv sync
 
 ```bash
 uv run bench run local --quick   # 動作確認（5分ほど）
-uv run bench run local           # 本番（25分ほど）
+uv run bench run local           # 本番（27分ほど）
 ```
 
 イメージのビルドも一緒に行う。コンテナは2 CPU・8GBに制限し、新しいセッションのたびに作り直す。
@@ -58,7 +58,7 @@ terraform -chdir=infra apply   # イメージのビルドとpushも行う
 export RUNTIME_ARN=$(terraform -chdir=infra output -raw runtime_arn)
 
 uv run bench run agentcore --cases 1,2   # まず動くことを確かめる
-uv run bench run agentcore               # 本番（40分ほど）
+uv run bench run agentcore               # 本番（22分ほど）
 ```
 
 測り終えたら消す。
@@ -80,6 +80,8 @@ aws ecr describe-repositories --region ap-northeast-1 --repository-names mcp-par
 | `calls.csv` | 呼び出し1本ごとの生データ |
 | `meta.json` | 測定日時、環境、ライブラリの版、コミット |
 | `summary.md` | ケースごとの表と判定 |
+
+計測で分かったことは [results/README.md](results/README.md) に書いてある。
 
 ローカルと AgentCore を並べたまとめは、次のコマンドで `results/REPORT.md` に作る。
 
