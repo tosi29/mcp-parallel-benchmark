@@ -1,0 +1,41 @@
+{
+  "target": "local",
+  "started_at": "2026-12-27T22:51:49+09:00",
+  "minutes": 20.0,
+  "stopped": null,
+  "cases": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "quick": false,
+  "commit": "e15a385",
+  "client_location": "Mac",
+  "environment": {
+    "cpu": "Apple M2",
+    "cpu_cores": 8,
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "docker": "27.5.1 arm64",
+    "container_limit": "2 CPU / 8GB"
+  },
+  "server": {
+    "cpu_count": 8,
+    "cpu_affinity": 8,
+    "memory_mb": 7837,
+    "machine": "aarch64",
+    "kernel": "6.12.5-linuxkit",
+    "python": "3.13.18",
+    "mcp": "2.3.0",
+    "duckdb": "2.0.1",
+    "duckdb_threads": 2,
+    "protocol_version": "2026-07-28"
+  },
+  "client": {
+    "mcp": "2.3.0",
+    "httpx2": "2.18.2",
+    "strands-agents": "1.71.0",
+    "google-adk": "2.17.1"
+  }
+}
