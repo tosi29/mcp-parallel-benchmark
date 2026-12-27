@@ -219,24 +219,29 @@ def cold_section(results: list[Result]) -> list[str]:
         "",
         "### 読み書きだけの速さ",
         "",
-        "DuckDBを使わずに50MBを読み書きした速さ（MB/秒、中央値）。",
+        "DuckDBを使わずに50MBを読み書きした速さ（MB/秒）。中央値（最も遅かった回）。",
+        "消せるのは仮想マシンの中のキャッシュだけなので、本当に初めて触るデータの速さは、最も遅かった回のほうに出やすい。",
         "",
     ]
     speeds: dict[tuple[str, str, str], float | None] = {}
+    cells: dict[tuple[str, str, str], str] = {}
     for r in results:
         for probe in PROBE_NAMES:
             for phase in ("first", "second"):
                 batches = r.select(case=4, variant=probe, phase=phase)
-                speeds[r.meta["target"], probe, phase] = middle(batches, "mb_per_second")
+                key = (r.meta["target"], probe, phase)
+                speeds[key] = middle(batches, "mb_per_second")
+                values = [
+                    float(row["mb_per_second"]) for b in batches for row in b.rows if row["mb_per_second"]
+                ]
+                cells[key] = (
+                    f"{number(speeds[key], '', 1)}（{min(values):.1f}）" if values else number(None, "", 1)
+                )
     lines += table(
         ["対象", *(f"{r.name} {label}" for r in results for label in ("1回目", "2回目"))],
         (
             [label]
-            + [
-                number(speeds[r.meta["target"], probe, phase], "", 1)
-                for r in results
-                for phase in ("first", "second")
-            ]
+            + [cells[r.meta["target"], probe, phase] for r in results for phase in ("first", "second")]
             for probe, label in PROBE_NAMES.items()
         ),
     )
