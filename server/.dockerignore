@@ -1,0 +1,5 @@
+*
+!pyproject.toml
+!uv.lock
+!gen_data.py
+!server.py

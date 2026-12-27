@@ -1,0 +1,13 @@
+[project]
+name = "benchmark-mcp-server"
+version = "0.1.0"
+description = "ベンチマーク対象のMCPサーバー（コンテナに入れる側）"
+requires-python = "==3.13.*"
+dependencies = [
+    "duckdb==2.0.1",
+    "mcp==2.3.*",
+    "uvicorn==0.58.0",
+]
+
+[tool.uv]
+package = false
