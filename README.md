@@ -39,7 +39,7 @@ uv sync
 
 ```bash
 uv run bench run local --quick   # 動作確認（5分ほど）
-uv run bench run local           # 本番（27分ほど）
+uv run bench run local           # 本番（20〜30分）
 ```
 
 イメージのビルドも一緒に行う。コンテナは2 CPU・8GBに制限し、新しいセッションのたびに作り直す。
