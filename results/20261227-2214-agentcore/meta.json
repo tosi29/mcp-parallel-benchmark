@@ -1,0 +1,39 @@
+{
+  "target": "agentcore",
+  "started_at": "2026-12-27T22:14:29+09:00",
+  "minutes": 21.6,
+  "stopped": null,
+  "cases": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "quick": false,
+  "commit": "c63ee53",
+  "client_location": "Mac",
+  "environment": {
+    "region": "ap-northeast-1",
+    "platform_version": "V2",
+    "sessions": 46
+  },
+  "server": {
+    "cpu_count": 2,
+    "cpu_affinity": 2,
+    "memory_mb": 8016,
+    "machine": "aarch64",
+    "kernel": "6.1.189-236.400.amzn2023.aarch64.microvm",
+    "python": "3.13.18",
+    "mcp": "2.3.0",
+    "duckdb": "2.0.1",
+    "duckdb_threads": 2,
+    "protocol_version": "2026-07-28"
+  },
+  "client": {
+    "mcp": "2.3.0",
+    "httpx2": "2.18.2",
+    "strands-agents": "1.71.0",
+    "google-adk": "2.17.1"
+  }
+}
